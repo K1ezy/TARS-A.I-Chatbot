@@ -1,0 +1,22 @@
+# Core Frameworks
+nicegui>=1.4.0           # Frontend UI
+motor>=3.3.0             # Async MongoDB driver
+pydantic>=2.0.0          # Data validation & Settings management
+pydantic-settings>=2.0.0 # For loading .env files cleanly
+
+# AI & Computing
+# Note: llama-cpp-python often needs a specific install command for GPU (see below)
+llama-cpp-python         
+numpy                    # Math operations for embeddings
+sentence-transformers    # For creating RAG embeddings locally
+
+# Utilities
+python-dotenv            # Environment variable loading
+colorlog                 # Pretty console logging
+aiofiles                 # Async file handling (for uploads)
+
+# Newly Additional Features
+pypdf                    # PDF text extraction and to read PDF documents
+sentence-transformers    # For creating RAG embeddings locally / To turn text into numbers (vectors) so TARS can search by meaning, not just keywords.
+scikit-learn             # For vector search and similarity calculations by calculating the "Cosine Similarity" (finding the best match).
+chromadb                 # For storing and managing vector embeddings efficiently.

@@ -1,0 +1,125 @@
+================================================================================
+                    TARS SYSTEM ARCHITECTURE & OPERATIONS MANUAL
+================================================================================
+
+SYSTEM OVERVIEW
+---------------
+Name:           TARS ( FROM THE MOVIE : Interstellar )
+Version:        BETA version. (Optimized Local RAG)
+Backend:        Python 3.11 + NiceGUI (FastAPI)
+AI Engine:      Llama-cpp-python (Llama 3 8B Instruct - Quantized version 4)
+Database:       MongoDB (Short-Term memory) + ChromaDB (Long-Term memory)
+
+                Feature :	MongoDB (Short-Term)                                        ChromaDB (Long-Term)
+                	                                                
+                Analogy :	Working Memory / Short-term focus	                  Long-term Knowledge / Encyclopedia
+                Content :	"What we are talking about now"	                     "What I have learned ever"
+                Input	: Chat messages & prompts	                             Uploaded PDFs, Code, Documentation
+                Retrieval :	Fetches last ~10 messages linearly	              Searches for relevant concepts (Semantic Search)
+                Purpose : Keeps the conversation flowing naturally              Provides facts and answers to specific questions
+
+Host:           Local Network (0.0.0.0:8080)
+
+================================================================================
+1. CORE AI ENGINE (THE BRAIN)
+================================================================================
+
+[Feature] Offline Inference
+- Description: Runs Large Language Models locally without internet.
+- How it Works: Uses `llama-cpp-python` bindings to load GGUF models into RAM/VRAM.
+- Operating Logic: 
+  1. User Input -> Tokenizer -> Model Prediction -> Streamer -> UI.
+  2. Context Window is capped at 2048 tokens to prevent VRAM overflow on RTX 3050.
+
+[Feature] "Elite Architect" Persona
+- Description: Hardcoded system prompt that enforces strict coding standards.
+- How it Works: Injected into the `system` role message before every API call.
+- Operating Logic: Forces the model to:
+  1. Use Markdown Code Blocks (e.g., ```python) for syntax highlighting.
+  2. Apply Python Type Hints.
+  3. Include Error Handling (try/except).
+  4. Refuse non-technical queries.
+
+================================================================================
+2. MEMORY SYSTEMS (STORAGE)
+================================================================================
+
+[Feature] Short-Term Memory (Session History)
+- Description: Remembers the immediate conversation context.
+- Implementation: MongoDB (`conversations` collection).
+- Operating Logic:
+  1. Retrieves the last 10 messages upon page load.
+  2. Feeds the last 2-4 messages into the LLM context window during chat to save token space.
+
+[Feature] Long-Term Memory (RAG / Knowledge Base)
+- Description: Stores external knowledge (PDFs, TXT files) permanently.
+- Implementation: ChromaDB (Vector Database).
+- Operating Logic:
+  1. Ingestion: File Upload -> Text Extraction -> Cleaning -> Chunking -> Embedding -> Storage.
+  2. Retrieval: User Query -> Vector Search -> Top 2 Results -> Context Injection -> LLM Answer.
+
+[Feature] Telemetry Blocker (The "Lag Fix")
+- Description: Prevents the database from connecting to external analytics servers.
+- How it Works: Sets `anonymized_telemetry=False` in ChromaDB settings.
+- Result: Eliminates the 5-minute network timeout delay when internet is unstable.
+
+================================================================================
+3. CONTROL SYSTEMS (INTERFACE)
+================================================================================
+
+[Feature] Circuit Breaker (Stop Button)
+- Description: Instantly terminates generation.
+- How it Works: A boolean flag (`self.abort_trigger`) is checked inside the token generation loop.
+- Operating Logic: If Flag == True -> Break Loop -> Yield Stop Token -> Unlock UI.
+
+[Feature] Context Overflow Protection (Continue Button)
+- Description: Allows generation of long code blocks exceeding the token limit.
+- How it Works: Detects if the response ended without punctuation or closing code blocks.
+- Optimization ("Amnesia Logic"): 
+  - When clicked, it DOES NOT read the full history.
+  - It reads ONLY the last 2 messages (User Prompt + Cut-off Response).
+  - This clears the Context Window, preventing "Out of Memory" errors.
+
+[Feature] Mobile / Remote Access
+- Description: Access TARS from smartphones on the same WiFi.
+- How it Works: Server binds to `0.0.0.0` instead of `localhost`.
+- Operation: Access via `http://<YOUR_PC_IP>:8080`.
+
+================================================================================
+4. SPECIALIZED MODES
+================================================================================
+
+[Feature] Teaching Mode
+- Trigger: Toggle Switch in Sidebar.
+- Behavior: Changes System Prompt to use the "Socratic Method."
+- Logic: The AI will ask guiding questions to help you solve the problem, rather than providing the code solution immediately.
+
+[Feature] Code Review Mode
+- Trigger: Typing `/review` at the start of a message.
+- Behavior: Changes System Prompt to "Security & Efficiency Auditor."
+- Logic: Analyzes pasted code for bugs, Big-O complexity issues, and security vulnerabilities.
+
+[Feature] Snippet Saver
+- Trigger: "Save Last Answer" button.
+- Behavior: Caches the text of the last response into a sidebar list.
+- Logic: Stored in RAM for the duration of the session (cleared on refresh).
+
+================================================================================
+5. MAINTENANCE & UTILITIES
+================================================================================
+
+[Feature] Factory Reset (Memory Purge)
+- Description: Wipes all data to start fresh.
+- Operation: 
+  1. Deletes all vectors from ChromaDB.
+  2. Generates a new Session UUID.
+  3. Clears the UI.
+
+[Feature] Session Sync
+- Description: Switch between different conversation threads.
+- Operation: Enter a UUID -> Fetch from MongoDB -> Repopulate Chat Window.
+
+[Feature] Threaded I/O
+- Description: Keeps the UI responsive during heavy tasks.
+- Implementation: Uses `run.io_bound` for file ingestion and RAG searches.
+- Result: You can still click buttons while TARS is reading a large PDF.
